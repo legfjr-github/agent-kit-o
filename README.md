@@ -48,6 +48,8 @@ Só diagnóstico, sem mudar nada: `python %USERPROFILE%\agent-kit\install.py --v
 instalar.ps1   instalação no Windows (ferramentas portáteis + install.py)
 install.py     skills, regras, caminhos, MCP, mapa de projetos (--verificar, --mapear)
 sync.py        pull / push
+scripts/       cofre.py (mantém índice, log e próximos passos pequenos), git_protecao.py
+mcp/           servidor MCP do cofre (busca com índice FTS5)
 rules/         regras globais (vão para Claude Code, opencode e Gemini)
 skills/        skills; skills/delegar é o orquestrador
 vault/         cofre de exemplo (00_INDICE.md é a porta de entrada)

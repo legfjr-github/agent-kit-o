@@ -1,6 +1,6 @@
 """Servidor MCP do cofre de conhecimento (stdio).
 
-Ferramentas: list_notes, search_notes, read_note, write_note. Tudo fica preso à pasta do cofre
+Ferramentas: list_notes, search_notes (índice FTS5 em .indice/, ranqueado), read_note, write_note. Tudo fica preso à pasta do cofre
 (VAULT_PATH, padrão ~/Documents/agent-kit/vault); caminhos com '..' ou absolutos são recusados.
 Registro: o install.py do agent-kit registra este servidor no Claude Code, opencode, Antigravity,
 Gemini CLI (e Qwen/Windsurf, se houver). À mão: claude mcp add -s user vault -- <python> <este arquivo>
@@ -39,13 +39,55 @@ def list_notes(pasta: str = "") -> list[str]:
     return sorted(_rel(p) for p in base.rglob("*.md") if ".obsidian" not in p.parts)
 
 
-@mcp.tool()
-def search_notes(termo: str, limite: int = 20) -> list[dict]:
-    """Procura um termo (sem diferenciar maiúsculas) no nome e no texto das notas; devolve trechos."""
+def _indice_fts():
+    """Índice SQLite FTS5 derivado das notas (em .indice/, fora do git). Atualiza só o que mudou."""
+    import sqlite3
+
+    pasta = VAULT / ".indice"
+    pasta.mkdir(exist_ok=True)
+    con = sqlite3.connect(pasta / "busca.sqlite")
+    con.execute("CREATE TABLE IF NOT EXISTS arquivos (caminho TEXT PRIMARY KEY, mtime REAL, tamanho INTEGER)")
+    con.execute(
+        "CREATE VIRTUAL TABLE IF NOT EXISTS notas USING fts5("
+        "caminho UNINDEXED, titulo, texto, tokenize='unicode61 remove_diacritics 2')"
+    )
+    vistos = {}
+    for p in VAULT.rglob("*.md"):
+        if ".obsidian" in p.parts or ".indice" in p.parts:
+            continue
+        st = p.stat()
+        vistos[_rel(p)] = (p, st.st_mtime, st.st_size)
+    gravados = {c: (m, t) for c, m, t in con.execute("SELECT caminho, mtime, tamanho FROM arquivos")}
+    for rel in set(gravados) - set(vistos):
+        con.execute("DELETE FROM notas WHERE caminho = ?", (rel,))
+        con.execute("DELETE FROM arquivos WHERE caminho = ?", (rel,))
+    for rel, (p, mtime, tamanho) in vistos.items():
+        if gravados.get(rel) == (mtime, tamanho):
+            continue
+        try:
+            texto = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        con.execute("DELETE FROM notas WHERE caminho = ?", (rel,))
+        con.execute("INSERT INTO notas (caminho, titulo, texto) VALUES (?, ?, ?)",
+                    (rel, rel.replace("/", " ").replace("_", " "), texto))
+        con.execute("INSERT OR REPLACE INTO arquivos VALUES (?, ?, ?)", (rel, mtime, tamanho))
+    con.commit()
+    return con
+
+
+def _fora(rel: str, pasta: str, incluir_log: bool) -> bool:
+    if pasta and not rel.startswith(pasta + "/"):
+        return True
+    return not incluir_log and (rel.startswith("log/") or rel == "01_LOG_DIARIO")
+
+
+def _busca_simples(termo: str, limite: int, pasta: str, incluir_log: bool) -> list[dict]:
     termo_l = termo.lower()
     achados = []
     for p in VAULT.rglob("*.md"):
-        if ".obsidian" in p.parts:
+        rel = _rel(p)
+        if ".obsidian" in p.parts or _fora(rel, pasta, incluir_log):
             continue
         try:
             texto = p.read_text(encoding="utf-8", errors="ignore")
@@ -54,9 +96,48 @@ def search_notes(termo: str, limite: int = 20) -> list[dict]:
         i = texto.lower().find(termo_l)
         if i >= 0 or termo_l in p.stem.lower():
             ini = max(0, i - 120) if i >= 0 else 0
-            achados.append({"nota": _rel(p), "trecho": texto[ini:ini + 300].replace("\n", " ")})
-            if len(achados) >= max(1, min(limite, 100)):
+            achados.append({"nota": rel, "trecho": texto[ini:ini + 300].replace("\n", " ")})
+            if len(achados) >= limite:
                 break
+    return achados
+
+
+@mcp.tool()
+def search_notes(termo: str, limite: int = 20, pasta: str = "", incluir_log: bool = False) -> list[dict]:
+    """Busca palavras nas notas, das mais relevantes para as menos (sem diferenciar maiúsculas e acentos).
+
+    termo: palavras (todas precisam aparecer; se nada vier, basta uma). pasta: limita a uma pasta
+    (ex.: 'projetos', 'guias_e_comandos'). incluir_log: inclui o 01_LOG_DIARIO e o histórico em log/ (padrão não).
+    Devolve a nota e um trecho com as palavras entre [colchetes]."""
+    import re
+
+    limite = max(1, min(limite, 100))
+    pasta = pasta.strip().strip("/").replace("\\", "/")
+    palavras = re.findall(r"\w+", termo, flags=re.UNICODE)
+    if not palavras:
+        return []
+    try:
+        con = _indice_fts()
+    except Exception:
+        return _busca_simples(termo, limite, pasta, incluir_log)
+
+    sql = (
+        "SELECT caminho, snippet(notas, 2, '[', ']', '…', 40) FROM notas "
+        "WHERE notas MATCH ? ORDER BY bm25(notas, 0, 5.0, 1.0)"
+    )
+    achados = []
+    try:
+        for juncao in (" ", " OR "):
+            consulta = juncao.join(f'"{p}"*' for p in palavras)
+            for caminho, trecho in con.execute(sql, [consulta]):
+                if not _fora(caminho, pasta, incluir_log):
+                    achados.append({"nota": caminho, "trecho": trecho.replace("\n", " ")})
+                    if len(achados) >= limite:
+                        break
+            if achados:
+                break
+    finally:
+        con.close()
     return achados
 
 

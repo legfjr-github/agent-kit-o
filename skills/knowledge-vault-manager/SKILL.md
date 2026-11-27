@@ -119,10 +119,18 @@ Toda alteração de projeto deve ser registrada no topo do `01_LOG_DIARIO.md` co
 
 
 ### 4. Planejamento Vivo no `02_PROXIMOS_PASSOS.md`
-O arquivo `02_PROXIMOS_PASSOS.md` (raiz do vault) guarda, por projeto, **exatamente o que será implementado e como**.
+O arquivo `02_PROXIMOS_PASSOS.md` (raiz do vault) é o **quadro curto** do que está pendente em cada projeto.
 - **Ler** no início de toda sessão, logo depois do `00_INDICE.md`, para saber o que está pendente em cada projeto.
-- **Alimentar** sempre que surgir trabalho futuro: um item por tarefa, no projeto certo, com data, o que fazer e a abordagem técnica.
-- **Ao concluir** um item: removê-lo do arquivo e registrar o que foi feito no `01_LOG_DIARIO.md` e na nota do projeto.
+- **Alimentar** sempre que surgir trabalho futuro: uma linha por tarefa, no projeto certo, com até 220 caracteres: `- [ ] **Título (DD/MM/AAAA)** → [[pasta/nota_do_projeto]]`. O que fazer e a abordagem técnica vão na nota do projeto, seção `## Próximos passos (detalhe)`.
+- **Ao concluir** um item: apagar a linha do 02 e o detalhe na nota, e registrar o que foi feito no `01_LOG_DIARIO.md` e na nota do projeto.
+
+### 5. Manutenção (economia de tokens)
+O índice, o log e os próximos passos são lidos em toda sessão. Se crescerem, cada sessão paga por eles. Por isso:
+- O `01_LOG_DIARIO.md` guarda só os últimos 7 dias. Os anteriores ficam em `log/AAAA-MM.md`, com o mais recente no topo.
+- Entradas do `00_INDICE.md` têm até 200 caracteres: link, título e uma frase. O resto fica na nota.
+- Depois de atualizar o tripé, rode `python "{{KIT_PATH}}/scripts/cofre.py" manter --aplicar`. Ele faz a rotação do log, arquiva os itens concluídos em `log/passos_concluidos.md`, manda o detalhe longo dos passos para a nota do projeto e encurta o índice. Nada é apagado, e o texto anterior continua no git.
+- `cofre.py tamanho` mostra o custo atual; `cofre.py revisar` aponta links quebrados, notas fora do índice e passos longos.
+- Para achar algo antigo, use `search_notes` (índice FTS5 ranqueado, com `pasta` e `incluir_log=True` para o histórico) em vez de abrir o log inteiro.
 - As "Pendências" do log diário apontam para este arquivo em vez de repetir a lista.
 - **Sempre no cofre central** (`{{VAULT_PATH}}\`): nunca grave notas numa cópia do cofre dentro de um projeto.
 

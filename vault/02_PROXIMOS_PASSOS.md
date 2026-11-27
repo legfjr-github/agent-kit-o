@@ -1,7 +1,7 @@
 # 🗺️ Próximos Passos por Projeto
 
 > **Instrução para IAs:** leia este arquivo no início de toda sessão, junto com o [[00_INDICE]].
-> Cada item diz **o que** será implementado e **como**. Quando um item for concluído, **remova-o daqui** e registre o que foi feito no [[01_LOG_DIARIO]] e na nota do projeto. Itens novos entram no projeto correspondente, com data.
+> Quadro curto: uma linha por item, até 220 caracteres, no formato `- [ ] **Título (DD/MM/AAAA)** → [[nota_do_projeto]]`. O que fazer e como fica na nota do projeto, seção `## Próximos passos (detalhe)`. Ao concluir, apague a linha daqui e o detalhe da nota e registre no [[01_LOG_DIARIO]]. Depois rode `python scripts/cofre.py manter --aplicar` no kit.
 
 ---
 
@@ -12,4 +12,4 @@
 - [ ] **Backup do cofre:** criar um repositório privado e apontar o `origin` do kit para ele (`git remote set-url origin <url>`).
 
 ## Nome do projeto ([[projetos/exemplo_projeto]])
-- [ ] **O que fazer (DD/MM/AAAA):** como fazer, arquivos envolvidos e como conferir.
+- [ ] **O que fazer (DD/MM/AAAA)** → [[projetos/exemplo_projeto]]

@@ -24,3 +24,7 @@ Itens do [[guias_e_comandos/checklist_seguranca_sistemas_web]] que se aplicam, o
 
 ## Pendências
 Ver [[02_PROXIMOS_PASSOS]].
+
+## Próximos passos (detalhe)
+
+- [ ] **O que fazer (DD/MM/AAAA):** como fazer, arquivos envolvidos e como conferir.

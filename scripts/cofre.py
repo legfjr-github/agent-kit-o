@@ -305,6 +305,11 @@ def revisar(cofre: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for fluxo in (sys.stdout, sys.stderr):
+        try:
+            fluxo.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("acao", choices=["tamanho", "manter", "rotacionar", "passos", "indice", "revisar"])
     ap.add_argument("--aplicar", action="store_true")
